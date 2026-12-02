@@ -62,6 +62,16 @@ def metric_sample(value, name):
         'time': instant(value['time'], name + '.time'),
     }
 
+
+def recheck_series(value, name):
+    # 水流量主版复测登记：每条记录与单次读数同形，最多保留 64 条；时刻去重并按时间排序。
+    if not isinstance(value, (list, tuple)) or not value or len(value) > 64:
+        raise ContractError('invalid_recheck_series', name)
+    series = tuple(metric_sample(item, name) for item in value)
+    if len({sample['time'] for sample in series}) != len(series):
+        raise ContractError('duplicate_recheck_time', name)
+    return tuple(sorted(series, key=lambda sample: sample['time']))
+
 ROW_FIELDS = {
     'source_trace': lambda value, name: validate_supplier_trace(value, name),
     'search_hint': string_tags,
@@ -73,6 +83,7 @@ ROW_FIELDS = {
     'source_marker': key,
     'secondary_aliases': string_tags,
     'reading': metric_sample,
+    'recheck_samples': recheck_series,
     'safe_flow': lambda value, name: number(value, name, 0, 1_000_000),
     'fault_signal': lambda value, name: number(value, name, 0, 1),
     'access_after': instant,

@@ -43,12 +43,14 @@ def finalize(frame, proof, delivered):
     publication_record(frame)
 
 
-RESULT_KEYS = ('feature_view', 'calibrated_priority', 'itinerary', 'recall', 'criteria', 'source_trace')
+RESULT_KEYS = ('feature_view', 'calibrated_priority', 'itinerary', 'recall', 'criteria', 'source_trace',
+               'recheck', 'calibrated_flow', 'flow_baseline')
 
 
 def result_record(entry, frame):
     record = entry.deliver(RESULT_KEYS)
-    record['walk_stop'] = {'branch': entry.ref, 'reading': entry.telemetry_facts.get('feature_view'), 'visit_at': entry.telemetry_facts.get('itinerary', {}).get('start')}
+    record['walk_stop'] = {'branch': entry.ref, 'reading': entry.telemetry_facts.get('feature_view'),
+                           'visit_at': entry.telemetry_facts.get('itinerary', {}).get('start')}
     return record
 
 
@@ -72,11 +74,15 @@ def attach_bundle(frame):
 def validate_proof(packet, frame):
     walk = packet['walk_stop']
     sample = walk.get('reading')
+    recheck = packet.get('recheck') or {}
     if sample:
         if sample['value'] < 0 or sample['version'] <= 0 and frame.meter_profiles:
             return False
+        # 复测标记：来源退化（非 native/legacy）或分层校准缺失（样本不足/无有效样本）都要求现场复测。
+        needs_recheck = sample['source'] not in ('native', 'legacy') or bool(recheck.get('recheck_required'))
         packet['walk_instructions'] = {'visit_at': walk['visit_at'], 'liters_per_hour': sample['value'],
-                                       'recheck_meter': sample['source'] not in ('native','legacy')}
+                                       'recheck_meter': needs_recheck,
+                                       'recheck_reason': recheck.get('reason') or ('degraded_source' if needs_recheck else '')}
     return True
 
 

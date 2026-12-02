@@ -4,12 +4,14 @@ from .schema import ContractError, WalkInquiry, WalkReview, boolean, checksum, e
 from .return_pipe_terms import service as return_pipe_terms
 from .branch_inventory import service as branch_inventory
 from .telemetry_codec import service as telemetry_codec
+from .flow_calibration import service as flow_calibration
 from .reading_freshness import service as reading_freshness
 from .water_priority import service as water_priority
 from .access_windows import service as access_windows
 from .walksheet_export import service as walksheet_export
 
-ORDER = (return_pipe_terms, branch_inventory, telemetry_codec, reading_freshness, water_priority, access_windows, walksheet_export)
+ORDER = (return_pipe_terms, branch_inventory, telemetry_codec, flow_calibration,
+         reading_freshness, water_priority, access_windows, walksheet_export)
 OPERATORS = {module.STAGE: module for module in ORDER}
 LEXICON, INVENTORY, *RULES, DELIVERY = ORDER
 PROTECTED = ()

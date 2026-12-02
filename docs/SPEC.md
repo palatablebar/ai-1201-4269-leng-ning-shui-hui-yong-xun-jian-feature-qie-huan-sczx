@@ -14,8 +14,9 @@
 | 模块表 | 职责 | 字段 |
 |---|---|---|
 | `return_pipe_terms` | 组合词条按业务域和有效期解析，再沿别名展开。 | `form`, `expansions`, `scope`, `priority` |
-| `branch_inventory` | 维护倒排索引，并把业务域的独立召回与词语召回做秩融合。 | `label`, `group`, `field`, `keywords`, `location_code`, `quality`, `reading`, `safe_flow`, `fault_signal`, `access_after`, `access_before`, `branch_depth`, `schedule_minutes`, `inlet_level`, `sample_jitter`, `reading_density`, `pressure_unit_grade`, `saturation_limit`, `backpressure`, `trial_load`, `sample_discard`, `bypass_capacity`, `incident_rate`, `joint_margin`, `tested_valves`, `water_loss`, `route_closed`, `moisture_tolerance`, `stop_priority`, `pass_length` |
+| `branch_inventory` | 维护倒排索引，并把业务域的独立召回与词语召回做秩融合。 | `label`, `group`, `field`, `keywords`, `location_code`, `quality`, `reading`, `recheck_samples`, `safe_flow`, `fault_signal`, `access_after`, `access_before`, `branch_depth`, `schedule_minutes`, `inlet_level`, `sample_jitter`, `reading_density`, `pressure_unit_grade`, `saturation_limit`, `backpressure`, `trial_load`, `sample_discard`, `bypass_capacity`, `incident_rate`, `joint_margin`, `tested_valves`, `water_loss`, `route_closed`, `moisture_tolerance`, `stop_priority`, `pass_length` |
 | `telemetry_codec` | 兼容每小时升与每分钟立方分米的遥测旧字段 | `canonical`, `legacy`, `factor`, `max_age`, `fallback`, `maximum` |
+| `flow_calibration` | 水流量特征主版：按园区分层、支路收缩校准，样本不足支路挂复测标记保留候选。 | `min_branch_samples`, `floor_sigma`, `shrinkage_strength`, `z_ceiling` |
 | `reading_freshness` | 过滤不满足现场流量复测阈值的支路 | `low`, `high`, `margin` |
 | `water_priority` | 将近期开关波动和回收流量转成巡检紧迫度 | `field`, `neutral`, `temperature`, `ceiling` |
 | `access_windows` | 按人员进出许可窗口过滤巡检点 | `start_field`, `end_field`, `span`, `cutoff` |
@@ -26,3 +27,13 @@
 单行时间区间倒置、重复业务键、已删除记录重复删或同一作用域内规则重叠时，发布回执登记原因码，保留同批其他有效变更。
 通过 `restore` 指向已提交版本，系统提交一个新的发布号。撤回登记及当前的权限或禁用表继续生效，可由发布者单独调整。
 查询降级统一由相同业务路径输出。无匹配时 `result` 为空，`context.decision` 返回带 `no_action` 的结论。
+
+## 水流量特征主版校准口径
+
+`flow_calibration` 位于 `telemetry_codec` 之后，只消费归一到 `liters_h` 的同一口径读数，换版前后同一支路的特征口径不变。
+
+- 支路复测样本来自 `branch_inventory.recheck_samples`，与单次 `reading` 同形（`major`/`unit`/`value`/`time`），按时间去重排序。晚于查询时刻（含 `observed_at` 封顶）的复测一律不进入校准样本，仅计入 `recheck.future_samples`。
+- 园区按 `location_code` 分组。园区内有效样本不足两条时回退到全局样本池，再不足则用 `floor_sigma` 兜底，保证排位分母恒正、不除零。
+- 支路有效样本数达到 `min_branch_samples` 才做分层经验贝叶斯收缩（支路均值/方差按样本量向园区基线收缩，`shrinkage_strength` 控制强度）；标准化偏离量以 `z_ceiling` 封顶。充足支路与小样本支路的 z 在同一尺度上，跨支路排位可比。
+- 样本不足或无有效样本的支路**不退出候选**：小样本支路回落到园区基线（`park_baseline`），异常不被园区口径压平；无样本支路不产生校准投票、保留原特征值。两类都置 `recheck.recheck_required=true` 并带原因（`insufficient_branch_samples`/`no_eligible_sample`），巡检排序单 `walk_instructions.recheck_meter` 综合来源退化与校准缺失给出复测动作。
+- 本模块止于巡检排序单，不提供调参入口；策略只能随发布表 `flow_calibration` 配置变更。

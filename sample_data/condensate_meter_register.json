@@ -46,6 +46,13 @@
             "time": 19992,
             "value": 1.2
           },
+          "recheck_samples": [
+            {"major": 1, "unit": "dm3_min", "time": 19990, "value": 1.15},
+            {"major": 1, "unit": "dm3_min", "time": 19993, "value": 1.22},
+            {"major": 2, "unit": "liters_h", "time": 19996, "value": 70.0},
+            {"major": 2, "unit": "liters_h", "time": 19999, "value": 72.0},
+            {"major": 2, "unit": "liters_h", "time": 20010, "value": 140.0}
+          ],
           "safe_flow": 135.0,
           "fault_signal": 0.51,
           "access_after": 19986,
@@ -89,6 +96,12 @@
             "time": 19997,
             "value": 64
           },
+          "recheck_samples": [
+            {"major": 2, "unit": "liters_h", "time": 19991, "value": 62.0},
+            {"major": 2, "unit": "liters_h", "time": 19994, "value": 63.0},
+            {"major": 2, "unit": "liters_h", "time": 19997, "value": 64.0},
+            {"major": 2, "unit": "liters_h", "time": 19999, "value": 65.0}
+          ],
           "safe_flow": 150,
           "fault_signal": 0.41,
           "access_after": 20003,
@@ -132,6 +145,10 @@
             "time": 20001,
             "value": 56
           },
+          "recheck_samples": [
+            {"major": 2, "unit": "liters_h", "time": 19996, "value": 55.0},
+            {"major": 2, "unit": "liters_h", "time": 19999, "value": 57.0}
+          ],
           "safe_flow": 99.0,
           "fault_signal": 0.53,
           "access_after": 19980,
@@ -205,6 +222,18 @@
           "max_age": 65,
           "fallback": 5,
           "maximum": 600
+        }
+      ],
+      "flow_calibration": [
+        {
+          "ref": "desk-flow",
+          "lane": "desk",
+          "starts": 19100,
+          "weight": 0.6,
+          "min_branch_samples": 4,
+          "floor_sigma": 0.5,
+          "shrinkage_strength": 4.0,
+          "z_ceiling": 6.0
         }
       ],
       "reading_freshness": [

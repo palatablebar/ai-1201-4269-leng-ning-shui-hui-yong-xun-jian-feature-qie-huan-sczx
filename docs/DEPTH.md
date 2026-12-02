@@ -7,6 +7,7 @@
 | M1 return_pipe_terms | 组合词条按业务域和有效期解析，再沿别名展开。 | `return_pipe_terms.service` | `src/condensateops/return_pipe_terms/rewrite.py` `src/condensateops/return_pipe_terms/contracts.py` | `tests/test_return_pipe_terms.py` |
 | M2 branch_inventory | 维护倒排索引，并把业务域的独立召回与词语召回做秩融合。 | `branch_inventory.service` | `src/condensateops/branch_inventory/retrieval.py` `src/condensateops/branch_inventory/contracts.py` | `tests/test_branch_inventory.py` |
 | M3 telemetry_codec | 兼容每小时升与每分钟立方分米的遥测旧字段 | `telemetry_codec.service` | `src/condensateops/telemetry_codec/decisions.py` `src/condensateops/telemetry_codec/contracts.py` | `tests/test_telemetry_codec.py` |
+| M8 flow_calibration | 水流量特征主版：园区分层、支路收缩校准，样本不足支路带复测标记保留候选。 | `flow_calibration.service` | `src/condensateops/flow_calibration/decisions.py` `src/condensateops/flow_calibration/contracts.py` | `tests/test_flow_calibration.py` `tests/test_flow_feature_switch.py` |
 | M4 reading_freshness | 过滤不满足现场流量复测阈值的支路 | `reading_freshness.service` | `src/condensateops/reading_freshness/decisions.py` `src/condensateops/reading_freshness/contracts.py` | `tests/test_reading_freshness.py` |
 | M5 water_priority | 将近期开关波动和回收流量转成巡检紧迫度 | `water_priority.service` | `src/condensateops/water_priority/decisions.py` `src/condensateops/water_priority/contracts.py` | `tests/test_water_priority.py` |
 | M6 access_windows | 按人员进出许可窗口过滤巡检点 | `access_windows.service` | `src/condensateops/access_windows/decisions.py` `src/condensateops/access_windows/contracts.py` | `tests/test_access_windows.py` |
@@ -27,3 +28,8 @@
 | TRAP-36 | 封顶等于下限时计算有效余量，禁止除零。 | `src/condensateops/reading_freshness/decisions.py` | `tests/test_reading_freshness.py::TestBusinessRules::test_degenerate_capacity_range` |
 | TRAP-31 | 极端 logit 转换为有限的概率。 | `src/condensateops/water_priority/decisions.py` | `tests/test_water_priority.py::TestBusinessRules::test_extreme_logit` |
 | TRAP-23 | 档期结束端点不能排入新任务。 | `src/condensateops/access_windows/decisions.py` | `tests/test_access_windows.py::TestBusinessRules::test_exclusive_end` |
+| TRAP-61 | 晚于查询时刻的复测不进入校准样本，但支路仍保留候选。 | `src/condensateops/flow_calibration/decisions.py` | `tests/test_flow_calibration.py::TestBusinessRules::test_future_recheck_never_enters_calibration_sample` |
+| TRAP-62 | 小样本支路回落园区基线并带复测标记，异常不被园区口径压平。 | `src/condensateops/flow_calibration/decisions.py` | `tests/test_flow_calibration.py::TestBusinessRules::test_park_pooling_does_not_flatten_small_sample_anomaly` |
+| TRAP-63 | 收缩支路与园区基线支路共用同一 z 尺度，跨支路排位可比。 | `src/condensateops/flow_calibration/decisions.py` | `tests/test_flow_calibration.py::TestBusinessRules::test_shrunk_branch_and_park_baseline_share_one_ranking_scale` |
+| TRAP-64 | 无有效样本支路不淘汰、不凭空加分，挂 `no_eligible_sample` 复测标记。 | `src/condensateops/flow_calibration/decisions.py` | `tests/test_flow_calibration.py::TestBusinessRules::test_no_sample_branch_keeps_candidate_with_recheck_flag` |
+| TRAP-65 | 换版/回滚前后同一支路校准口径一致。 | `src/condensateops/desk.py` | `tests/test_flow_feature_switch.py::TestFlowFeatureSwitch::test_caliber_stays_consistent_across_restore_switch` |
